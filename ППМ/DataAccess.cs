@@ -170,5 +170,61 @@ namespace ППМ
             if (!eligible) return price;
             return Math.Round(price * (1 - AppConstants.DiscountPercent / 100m), 2);
         }
+        public static void SaveOrder(string l, string f, string m, List<AttractionCardForm.CartItem> items)
+        {
+            using (var conn = Db.CreateConnection())
+            {
+                conn.Open();
+                using (var tx = conn.BeginTransaction())
+                {
+                    try
+                    {
+                        // 1. Добавляем клиента
+                        int clientId;
+                        using (var cmd = new SqlCommand("INSERT INTO Clients (LastName, FirstName, MiddleName) VALUES (@l, @f, @m); SELECT CAST(SCOPE_IDENTITY() AS int);", conn, tx))
+                        {
+                            cmd.Parameters.AddWithValue("@l", l);
+                            cmd.Parameters.AddWithValue("@f", f);
+                            cmd.Parameters.AddWithValue("@m", (object)m ?? DBNull.Value);
+                            clientId = (int)cmd.ExecuteScalar();
+                        }
+
+                        // 2. Создаем заказ
+                        int orderId;
+                        using (var cmd = new SqlCommand("INSERT INTO Orders (OrderDate, ClientId) VALUES (CAST(GETDATE() AS date), @c); SELECT CAST(SCOPE_IDENTITY() AS int);", conn, tx))
+                        {
+                            cmd.Parameters.AddWithValue("@c", clientId);
+                            orderId = (int)cmd.ExecuteScalar();
+                        }
+
+                        // 3. Добавляем позиции и списываем остатки
+                        foreach (var it in items)
+                        {
+                            using (var cmd = new SqlCommand("INSERT INTO OrderItems (OrderId, TicketPositionId, Quantity, UnitPrice) VALUES (@o, @tp, @q, @p);", conn, tx))
+                            {
+                                cmd.Parameters.AddWithValue("@o", orderId);
+                                cmd.Parameters.AddWithValue("@tp", it.TicketPositionId);
+                                cmd.Parameters.AddWithValue("@q", it.Quantity);
+                                cmd.Parameters.AddWithValue("@p", it.UnitPrice);
+                                cmd.ExecuteNonQuery();
+                            }
+                            using (var cmd = new SqlCommand("UPDATE TicketPositions SET QuantityAvailable = QuantityAvailable - @q WHERE TicketPositionId = @tp AND QuantityAvailable >= @q;", conn, tx))
+                            {
+                                cmd.Parameters.AddWithValue("@q", it.Quantity);
+                                cmd.Parameters.AddWithValue("@tp", it.TicketPositionId);
+                                if (cmd.ExecuteNonQuery() == 0) throw new Exception("Недостаточно билетов!");
+                            }
+                        }
+                        tx.Commit();
+                    }
+                    catch
+                    {
+                        tx.Rollback();
+                        throw;
+                    }
+                }
+            }
+        }
+
     }
 }

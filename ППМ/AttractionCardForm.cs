@@ -24,13 +24,69 @@ namespace ППМ
         }
 
         private readonly AttractionView _attraction;
-
         public CartItem SelectedItem { get; private set; }
 
         public AttractionCardForm(AttractionView attraction)
         {
             InitializeComponent();
             _attraction = attraction;
+            BindData();
+        }
+
+        private void BindData()
+        {
+            lblName.Text = _attraction.AttractionName;
+            lblManufacturer.Text = "Производитель: " + _attraction.Manufacturer;
+            lblCategory.Text = "Категория: " + _attraction.CategoryName + " / " + _attraction.SubcategoryName;
+            lblPrice.Text = "Цена: " + _attraction.PriceWithDiscount.ToString("F2") + " руб.";
+            lblDescription.Text = _attraction.Description;
+            lblTechSpecs.Text = _attraction.TechSpecs;
+
+            if (!string.IsNullOrEmpty(_attraction.ImagePath))
+            {
+                string fullPath = System.IO.Path.Combine(AppContext.BaseDirectory, _attraction.ImagePath);
+                if (System.IO.File.Exists(fullPath)) pic.Image = Image.FromFile(fullPath);
+            }
+
+            var types = DataAccess.GetTicketTypes(_attraction.AttractionId);
+            cmbTicketType.DataSource = types;
+            cmbTicketType.DisplayMember = "TicketTypeName";
+            cmbTicketType.ValueMember = "TicketPositionId";
+        }
+
+        
+
+        private void btnAdd_Click(object sender, EventArgs e)
+        {
+            if (!(cmbTicketType.SelectedItem is TicketTypeItem t))
+            {
+                MessageBox.Show("Выберите тип билета.", "Предупреждение", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            if (!int.TryParse(txtQty.Text, out int qty) || qty < 1 || qty > t.QuantityAvailable)
+            {
+                MessageBox.Show($"Количество должно быть от 1 до {t.QuantityAvailable}.", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            SelectedItem = new CartItem
+            {
+                TicketPositionId = t.TicketPositionId,
+                AttractionName = _attraction.AttractionName,
+                TicketTypeName = t.TicketTypeName,
+                Quantity = qty,
+                UnitPrice = _attraction.PriceWithDiscount
+            };
+
+            DialogResult = DialogResult.OK;
+            Close();
+        }
+
+        private void btnCancel_Click(object sender, EventArgs e)
+        {
+            DialogResult = DialogResult.Cancel;
+            Close();
         }
     }
 }
