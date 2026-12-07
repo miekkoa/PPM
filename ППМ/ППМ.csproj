@@ -81,6 +81,12 @@
     <Compile Include="LoginForm.Designer.cs">
       <DependentUpon>LoginForm.cs</DependentUpon>
     </Compile>
+    <Compile Include="OrderCardForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="OrderCardForm.Designer.cs">
+      <DependentUpon>OrderCardForm.cs</DependentUpon>
+    </Compile>
     <Compile Include="OrderItemView.cs" />
     <Compile Include="OrdersForm.cs">
       <SubType>Form</SubType>
@@ -107,6 +113,9 @@
     </EmbeddedResource>
     <EmbeddedResource Include="LoginForm.resx">
       <DependentUpon>LoginForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="OrderCardForm.resx">
+      <DependentUpon>OrderCardForm.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="OrdersForm.resx">
       <DependentUpon>OrdersForm.cs</DependentUpon>

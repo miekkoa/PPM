@@ -145,7 +145,7 @@ namespace ППМ
             cmbCategory.Enabled = isLoggedIn;
             cmbSort.Enabled = isLoggedIn;
 
-            btnCart.Visible = isLoggedIn;
+            btnCart.Visible = isLoggedIn; // Менеджер и админ тоже видят эту кнопку
             btnOrders.Visible = isStaff;
             btnLogin.Visible = !isLoggedIn;
             btnLogout.Visible = isLoggedIn;

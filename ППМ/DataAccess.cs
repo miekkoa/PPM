@@ -225,6 +225,141 @@ namespace ППМ
                 }
             }
         }
+        // 1. Получить список всех заказов
+        public static List<OrderView> GetOrders()
+        {
+            var list = new List<OrderView>();
+            using (var conn = Db.CreateConnection())
+            using (var cmd = new SqlCommand(@"
+                SELECT o.OrderId, o.OrderDate, c.LastName, c.FirstName, c.MiddleName
+                FROM Orders o
+                JOIN Clients c ON c.ClientId = o.ClientId
+                ORDER BY o.OrderDate DESC, o.OrderId DESC", conn))
+            {
+                conn.Open();
+                using (var reader = cmd.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        list.Add(new OrderView
+                        {
+                            OrderId = reader.GetInt32(0),
+                            OrderDate = reader.GetDateTime(1),
+                            ClientFullName = $"{reader.GetString(2)} {reader.GetString(3)} " + (reader.IsDBNull(4) ? "" : reader.GetString(4))
+                        });
+                    }
+                }
+            }
+            return list;
+        }
 
+        // 2. Получить состав конкретного заказа
+        public static List<OrderItemView> GetOrderItems(int orderId)
+        {
+            var list = new List<OrderItemView>();
+            using (var conn = Db.CreateConnection())
+            using (var cmd = new SqlCommand(@"
+                SELECT oi.OrderItemId, a.AttractionName, a.Manufacturer, tt.TicketTypeName, oi.Quantity, oi.UnitPrice
+                FROM OrderItems oi
+                JOIN TicketPositions tp ON tp.TicketPositionId = oi.TicketPositionId
+                JOIN Attractions a ON a.AttractionId = tp.AttractionId
+                JOIN TicketTypes tt ON tt.TicketTypeId = tp.TicketTypeId
+                WHERE oi.OrderId = @id", conn))
+            {
+                cmd.Parameters.AddWithValue("@id", orderId);
+                conn.Open();
+                using (var reader = cmd.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        list.Add(new OrderItemView
+                        {
+                            OrderItemId = reader.GetInt32(0),
+                            AttractionName = reader.GetString(1),
+                            Manufacturer = reader.GetString(2),
+                            TicketTypeName = reader.GetString(3),
+                            Quantity = reader.GetInt32(4),
+                            UnitPrice = reader.GetDecimal(5)
+                        });
+                    }
+                }
+            }
+            return list;
+        }
+
+        // 3. Удалить заказ (с восстановлением остатков)
+        public static void DeleteOrder(int orderId)
+        {
+            using (var conn = Db.CreateConnection())
+            {
+                conn.Open();
+                using (var tx = conn.BeginTransaction())
+                {
+                    try
+                    {
+                        using (var cmd = new SqlCommand(@"
+                            UPDATE tp SET tp.QuantityAvailable = tp.QuantityAvailable + oi.Quantity
+                            FROM TicketPositions tp
+                            JOIN OrderItems oi ON oi.TicketPositionId = tp.TicketPositionId
+                            WHERE oi.OrderId = @id", conn, tx))
+                        {
+                            cmd.Parameters.AddWithValue("@id", orderId);
+                            cmd.ExecuteNonQuery();
+                        }
+                        using (var cmd = new SqlCommand("DELETE FROM Orders WHERE OrderId = @id", conn, tx))
+                        {
+                            cmd.Parameters.AddWithValue("@id", orderId);
+                            cmd.ExecuteNonQuery();
+                        }
+                        tx.Commit();
+                    }
+                    catch { tx.Rollback(); throw; }
+                }
+            }
+        }
+
+        // 4. Изменить дату заказа (для админа)
+        public static void UpdateOrderDate(int orderId, DateTime date)
+        {
+            using (var conn = Db.CreateConnection())
+            using (var cmd = new SqlCommand("UPDATE Orders SET OrderDate = @d WHERE OrderId = @id", conn))
+            {
+                cmd.Parameters.AddWithValue("@d", date.Date);
+                cmd.Parameters.AddWithValue("@id", orderId);
+                conn.Open();
+                cmd.ExecuteNonQuery();
+            }
+        }
+
+        // 5. Удалить позицию из заказа (для админа)
+        public static void DeleteOrderItem(int orderItemId)
+        {
+            using (var conn = Db.CreateConnection())
+            {
+                conn.Open();
+                using (var tx = conn.BeginTransaction())
+                {
+                    try
+                    {
+                        using (var cmd = new SqlCommand(@"
+                            UPDATE tp SET tp.QuantityAvailable = tp.QuantityAvailable + oi.Quantity
+                            FROM TicketPositions tp
+                            JOIN OrderItems oi ON oi.TicketPositionId = tp.TicketPositionId
+                            WHERE oi.OrderItemId = @id", conn, tx))
+                        {
+                            cmd.Parameters.AddWithValue("@id", orderItemId);
+                            cmd.ExecuteNonQuery();
+                        }
+                        using (var cmd = new SqlCommand("DELETE FROM OrderItems WHERE OrderItemId = @id", conn, tx))
+                        {
+                            cmd.Parameters.AddWithValue("@id", orderItemId);
+                            cmd.ExecuteNonQuery();
+                        }
+                        tx.Commit();
+                    }
+                    catch { tx.Rollback(); throw; }
+                }
+            }
+        }
     }
 }
