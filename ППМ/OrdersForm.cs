@@ -18,6 +18,9 @@ namespace ППМ
         {
             InitializeComponent();
             _user = user;
+
+            // ПРИНУДИТЕЛЬНО настраиваем таблицу ДО загрузки данных
+            dgvOrders.AutoGenerateColumns = true;
             LoadOrders();
         }
 
@@ -25,35 +28,50 @@ namespace ППМ
         {
             try
             {
+                var orders = DataAccess.GetOrders();
+
                 dgvOrders.DataSource = null;
-                dgvOrders.DataSource = DataAccess.GetOrders();
-                if (dgvOrders.Columns.Count > 0)
+                dgvOrders.DataSource = orders;
+
+                // Если данные есть, то столбцы точно существуют
+                if (orders.Count > 0 && dgvOrders.Columns.Count > 0)
                 {
-                    dgvOrders.Columns["OrderId"].HeaderText = "№";
-                    dgvOrders.Columns["OrderDate"].HeaderText = "Дата";
-                    dgvOrders.Columns["OrderDate"].DefaultCellStyle.Format = "dd.MM.yyyy";
-                    dgvOrders.Columns["ClientFullName"].HeaderText = "Клиент";
+                    if (dgvOrders.Columns.Contains("OrderId")) dgvOrders.Columns["OrderId"].HeaderText = "№";
+                    if (dgvOrders.Columns.Contains("OrderDate"))
+                    {
+                        dgvOrders.Columns["OrderDate"].HeaderText = "Дата";
+                        dgvOrders.Columns["OrderDate"].DefaultCellStyle.Format = "dd.MM.yyyy";
+                    }
+                    if (dgvOrders.Columns.Contains("ClientFullName")) dgvOrders.Columns["ClientFullName"].HeaderText = "Клиент";
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Ошибка: " + ex.Message, "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("Ошибка при загрузке заказов: " + ex.Message, "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
+
 
         private void dgvOrders_CellDoubleClick(object sender, DataGridViewCellEventArgs e)
         {
             if (e.RowIndex < 0) return;
             if (dgvOrders.Rows[e.RowIndex].DataBoundItem is OrderView ov)
             {
-                using (var card = new OrderCardForm(ov, _user)) card.ShowDialog();
-                LoadOrders(); // обновить после закрытия
+                using (var card = new OrderCardForm(ov, _user))
+                    card.ShowDialog();
+                LoadOrders();
             }
         }
 
         private void btnDelete_Click(object sender, EventArgs e)
         {
-            if (!(dgvOrders.CurrentRow?.DataBoundItem is OrderView ov)) return;
+            if (dgvOrders.CurrentRow == null || dgvOrders.CurrentRow.DataBoundItem == null)
+            {
+                MessageBox.Show("Пожалуйста, выберите заказ в таблице.", "Внимание", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            if (!(dgvOrders.CurrentRow.DataBoundItem is OrderView ov)) return;
 
             if (MessageBox.Show($"Удалить заказ №{ov.OrderId}?", "Подтверждение", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
             {
@@ -67,7 +85,7 @@ namespace ППМ
                     MessageBox.Show("Ошибка удаления: " + ex.Message, "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             }
-        
+
         }
 
         private void btnClose_Click(object sender, EventArgs e)
@@ -77,15 +95,11 @@ namespace ППМ
 
         private void btnAddOrder_Click(object sender, EventArgs e)
         {
-            this.Hide();
-
-            // Открываем главное окно каталога
-            using (var mainForm = new Form1())
+            this.Hide(); 
+            using (var mainForm = new Form1(_user)) 
             {
                 mainForm.ShowDialog();
             }
-
-            // Когда каталог закрыт, снова показываем заказы и обновляем список
             this.Show();
             LoadOrders();
         }

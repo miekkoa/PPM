@@ -19,7 +19,11 @@ namespace ППМ
         public CartForm()
         {
             InitializeComponent();
-            RefreshGrid();
+
+            // Принудительно настраиваем таблицу
+            dgvItems.AutoGenerateColumns = true;
+
+            //RefreshGrid();
         }
 
         public void AddItem(AttractionCardForm.CartItem item)
@@ -27,33 +31,54 @@ namespace ППМ
             var existing = _items.Find(i => i.TicketPositionId == item.TicketPositionId);
             if (existing != null) existing.Quantity += item.Quantity;
             else _items.Add(item);
+
             RefreshGrid();
         }
 
         private void RefreshGrid()
         {
+            if (dgvItems == null) return;
+
             dgvItems.DataSource = null;
             dgvItems.DataSource = _items;
-            if (dgvItems.Columns.Count > 0)
+
+            // Если таблица пуста, просто выходим (не настраиваем столбцы)
+            if (dgvItems.Columns.Count == 0) return;
+
+            if (_items.Count > 0)
             {
-                dgvItems.Columns["TicketPositionId"].Visible = false;
-                dgvItems.Columns["AttractionName"].HeaderText = "Аттракцион";
-                dgvItems.Columns["TicketTypeName"].HeaderText = "Тип билета";
-                dgvItems.Columns["Quantity"].HeaderText = "Кол-во";
-                dgvItems.Columns["UnitPrice"].HeaderText = "Цена";
-                dgvItems.Columns["UnitPrice"].DefaultCellStyle.Format = "F2";
-                dgvItems.Columns["LineTotal"].HeaderText = "Сумма";
-                dgvItems.Columns["LineTotal"].DefaultCellStyle.Format = "F2";
+                dgvItems.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+                if (dgvItems.Columns.Contains("TicketPositionId")) dgvItems.Columns["TicketPositionId"].Visible = false;
+                if (dgvItems.Columns.Contains("AttractionName")) dgvItems.Columns["AttractionName"].HeaderText = "Аттракцион";
+                if (dgvItems.Columns.Contains("TicketTypeName")) dgvItems.Columns["TicketTypeName"].HeaderText = "Тип билета";
+                if (dgvItems.Columns.Contains("Quantity")) dgvItems.Columns["Quantity"].HeaderText = "Кол-во";
+                if (dgvItems.Columns.Contains("UnitPrice"))
+                {
+                    dgvItems.Columns["UnitPrice"].HeaderText = "Цена";
+                    dgvItems.Columns["UnitPrice"].DefaultCellStyle.Format = "F2";
+                }
+                if (dgvItems.Columns.Contains("LineTotal"))
+                {
+                    dgvItems.Columns["LineTotal"].HeaderText = "Сумма";
+                    dgvItems.Columns["LineTotal"].DefaultCellStyle.Format = "F2";
+                }
             }
+
             decimal total = 0;
             foreach (var i in _items) total += i.LineTotal;
-            lblTotal.Text = "Итого: " + total.ToString("F2") + " руб.";
+            if (lblTotal != null)
+                lblTotal.Text = "Итого: " + total.ToString("F2") + " руб.";
         }
-
 
         private void btnRemove_Click(object sender, EventArgs e)
         {
-            if (dgvItems.CurrentRow?.DataBoundItem is AttractionCardForm.CartItem ci)
+            if (dgvItems.CurrentRow == null || dgvItems.CurrentRow.DataBoundItem == null)
+            {
+                MessageBox.Show("Выберите позицию для удаления.", "Внимание", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            if (dgvItems.CurrentRow.DataBoundItem is AttractionCardForm.CartItem ci)
             {
                 _items.Remove(ci);
                 RefreshGrid();
@@ -64,7 +89,7 @@ namespace ППМ
         {
             if (_items.Count == 0)
             {
-                MessageBox.Show("Заказ пуст.", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Заказ пуст. Добавьте билеты.", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 

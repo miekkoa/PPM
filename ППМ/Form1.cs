@@ -13,16 +13,38 @@ namespace ППМ
     public partial class Form1 : Form
     {
         private User _currentUser;
-        private readonly CartForm _cart = new CartForm();
+        // Храним выбранные билеты прямо в главной форме
+        private readonly List<AttractionCardForm.CartItem> _cartItems = new List<AttractionCardForm.CartItem>();
+        //private readonly CartForm _cart = new CartForm();
         public Form1()
         {
             InitializeComponent();
+            InitializeApp();
+        }
+
+        // Новый конструктор (если пользователь уже вошел)
+        public Form1(User user)
+        {
+            InitializeComponent();
+            _currentUser = user;
+            InitializeApp();
+        }
+
+        // Общий метод для настройки
+        private void InitializeApp()
+        {
             Text = AppConstants.AppTitle;
-            cmbSort.Items.AddRange(new object[] { "По наименованию", "По цене (возр.)", "По цене (убыв.)" });
+            cmbSort.Items.AddRange(new object[] { "По наименованию", "По цене (возвр.)", "По цене (убыв.)" });
             cmbSort.SelectedIndex = 0;
 
             LoadLogo();
             LoadCategories();
+
+            if (_currentUser != null)
+            {
+                lblUser.Text = _currentUser.FullName + " (" + _currentUser.RoleName + ")";
+            }
+
             ApplyRole();
             LoadCatalog();
         }
@@ -92,8 +114,19 @@ namespace ППМ
                     dgvCatalog.Columns["Manufacturer"].HeaderText = "Производитель";
                     dgvCatalog.Columns["PriceWithDiscount"].HeaderText = "Цена, руб.";
                     dgvCatalog.Columns["PriceWithDiscount"].DefaultCellStyle.Format = "F2";
-                    dgvCatalog.Columns["TotalAvailable"].HeaderText = "Остаток";
-                    dgvCatalog.Columns["StockText"].HeaderText = "Количество";
+
+                    // Настройка столбца с количеством
+                    dgvCatalog.Columns["TotalAvailable"].HeaderText = "Количество";
+
+                    // Скрываем старый или новый текстовый столбец, чтобы не дублировать
+                    if (dgvCatalog.Columns.Contains("StockText"))
+                        dgvCatalog.Columns["StockText"].Visible = false;
+
+                    if (dgvCatalog.Columns.Contains("StockDisplay"))
+                    {
+                        dgvCatalog.Columns["StockDisplay"].HeaderText = "Количество";
+                        dgvCatalog.Columns["StockDisplay"].Visible = false; // Скрываем, так как уже есть TotalAvailable
+                    }
                 }
             }
             catch (Exception ex)
@@ -176,7 +209,11 @@ namespace ППМ
                 {
                     if (card.ShowDialog() == DialogResult.OK && card.SelectedItem != null)
                     {
-                        _cart.AddItem(card.SelectedItem);
+                        // Добавляем не в _cart, а в наш список _cartItems
+                        var existing = _cartItems.Find(i => i.TicketPositionId == card.SelectedItem.TicketPositionId);
+                        if (existing != null) existing.Quantity += card.SelectedItem.Quantity;
+                        else _cartItems.Add(card.SelectedItem);
+
                         MessageBox.Show("Позиция добавлена в заказ.",
                             "Информация", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     }
@@ -193,11 +230,23 @@ namespace ППМ
                 return;
             }
 
-            _cart.ShowDialog();
-            if (_cart.Saved)
+            if (_cartItems.Count == 0)
             {
-                LoadCatalog();
-                _cart.Saved = false;
+                MessageBox.Show("Вы не выбрали ни одного билета. Дважды кликните по аттракциону в каталоге, чтобы добавить его в заказ.", "Корзина пуста", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            using (var cart = new CartForm())
+            {
+                foreach (var item in _cartItems) cart.AddItem(item);
+
+                cart.ShowDialog();
+
+                if (cart.Saved)
+                {
+                    _cartItems.Clear();
+                    LoadCatalog();
+                }
             }
         }
 

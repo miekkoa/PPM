@@ -76,7 +76,14 @@ namespace ППМ
 
         private void btnDeleteItem_Click(object sender, EventArgs e)
         {
-            if (!(dgvItems.CurrentRow?.DataBoundItem is OrderItemView oi)) return;
+            // Проверка: выбрана ли позиция
+            if (dgvItems.CurrentRow == null || dgvItems.CurrentRow.DataBoundItem == null)
+            {
+                MessageBox.Show("Выберите позицию для удаления.", "Внимание", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            if (!(dgvItems.CurrentRow.DataBoundItem is OrderItemView oi)) return;
 
             if (MessageBox.Show("Удалить позицию? Остаток вернется на склад.", "Подтверждение", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
             {
