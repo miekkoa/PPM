@@ -2,9 +2,6 @@
 using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace ППМ
 {
@@ -13,17 +10,14 @@ namespace ППМ
         public static User GetUserByLogin(string login)
         {
             using (var conn = Db.CreateConnection())
-            using (var cmd = new SqlCommand(@"
-                SELECT u.UserId, u.LastName, u.FirstName, u.MiddleName, u.Login, r.RoleName
-                FROM Users u
-                JOIN Roles r ON r.RoleId = u.RoleId
-                WHERE u.Login = @login", conn))
+            using (var cmd = new SqlCommand(@"SELECT u.UserId, u.LastName, u.FirstName, u.MiddleName, u.Login, r.RoleName FROM Users u JOIN Roles r ON r.RoleId = u.RoleId WHERE u.Login = @login", conn))
             {
                 cmd.Parameters.AddWithValue("@login", login);
                 conn.Open();
                 using (var reader = cmd.ExecuteReader())
                 {
-                    if (!reader.Read()) return null;
+                    if (!reader.Read())
+                        return null;
                     return new User
                     {
                         UserId = reader.GetInt32(0),
@@ -41,8 +35,7 @@ namespace ППМ
         {
             var dt = new DataTable();
             using (var conn = Db.CreateConnection())
-            using (var cmd = new SqlCommand(
-                "SELECT CategoryId, CategoryName FROM Categories ORDER BY CategoryName", conn))
+            using (var cmd = new SqlCommand("SELECT CategoryId, CategoryName FROM Categories ORDER BY CategoryName", conn))
             {
                 conn.Open();
                 using (var adapter = new SqlDataAdapter(cmd)) adapter.Fill(dt);
@@ -54,11 +47,8 @@ namespace ППМ
         {
             var list = new List<TicketTypeItem>();
             using (var conn = Db.CreateConnection())
-            using (var cmd = new SqlCommand(@"
-                SELECT tp.TicketPositionId, tt.TicketTypeId, tt.TicketTypeName, tp.QuantityAvailable
-                FROM TicketPositions tp
-                JOIN TicketTypes tt ON tt.TicketTypeId = tp.TicketTypeId
-                WHERE tp.AttractionId = @id AND tp.QuantityAvailable > 0", conn))
+            using (var cmd = new SqlCommand(@"SELECT tp.TicketPositionId, tt.TicketTypeId, tt.TicketTypeName, tp.QuantityAvailable FROM TicketPositions tp 
+                                            JOIN TicketTypes tt ON tt.TicketTypeId = tp.TicketTypeId WHERE tp.AttractionId = @id AND tp.QuantityAvailable > 0", conn))
             {
                 cmd.Parameters.AddWithValue("@id", attractionId);
                 conn.Open();
@@ -87,36 +77,30 @@ namespace ППМ
             {
                 cmd.Connection = conn;
 
-                string sql = @"
-                    SELECT a.AttractionId, a.AttractionName, a.Manufacturer,
-                           c.CategoryName, s.SubcategoryName,
-                           a.Description, a.TechSpecs, a.ImagePath, a.Price,
-                           ISNULL(SUM(tp.QuantityAvailable), 0) AS TotalAvailable
-                    FROM Attractions a
-                    JOIN Categories c ON c.CategoryId = a.CategoryId
-                    JOIN Subcategories s ON s.SubcategoryId = a.SubcategoryId
-                    LEFT JOIN TicketPositions tp ON tp.AttractionId = a.AttractionId
-                    WHERE 1=1";
+                string sql = @"SELECT a.AttractionId, a.AttractionName, a.Manufacturer, c.CategoryName, s.SubcategoryName, a.Description, a.TechSpecs, a.ImagePath, a.Price,
+                             ISNULL(SUM(tp.QuantityAvailable), 0) AS TotalAvailable FROM Attractions a JOIN Categories c ON c.CategoryId = a.CategoryId 
+                             JOIN Subcategories s ON s.SubcategoryId = a.SubcategoryId LEFT JOIN TicketPositions tp ON tp.AttractionId = a.AttractionId WHERE 1=1";
 
                 if (!string.IsNullOrWhiteSpace(search))
                 {
                     sql += " AND (a.AttractionName LIKE @search OR a.Description LIKE @search)";
                     cmd.Parameters.AddWithValue("@search", "%" + search + "%");
                 }
+
                 if (categoryId.HasValue)
                 {
                     sql += " AND a.CategoryId = @cat";
                     cmd.Parameters.AddWithValue("@cat", categoryId.Value);
                 }
 
-                sql += @"
-                    GROUP BY a.AttractionId, a.AttractionName, a.Manufacturer,
-                             c.CategoryName, s.SubcategoryName,
-                             a.Description, a.TechSpecs, a.ImagePath, a.Price";
+                sql += @"GROUP BY a.AttractionId, a.AttractionName, a.Manufacturer, c.CategoryName, s.SubcategoryName, a.Description, a.TechSpecs, a.ImagePath, a.Price";
 
-                if (sortOrder == "asc") sql += " ORDER BY a.Price ASC";
-                else if (sortOrder == "desc") sql += " ORDER BY a.Price DESC";
-                else sql += " ORDER BY a.AttractionName";
+                if (sortOrder == "asc")
+                    sql += " ORDER BY a.Price ASC";
+                else if (sortOrder == "desc")
+                    sql += " ORDER BY a.Price DESC";
+                else
+                    sql += " ORDER BY a.AttractionName";
 
                 cmd.CommandText = sql;
                 conn.Open();
@@ -137,6 +121,7 @@ namespace ППМ
                             Price = reader.GetDecimal(8),
                             TotalAvailable = reader.GetInt32(9)
                         };
+
                         bool eligible = IsDiscountEligible(item.AttractionId);
                         item.PriceWithDiscount = CalcDiscountPrice(item.Price, eligible);
                         result.Add(item);
@@ -149,15 +134,10 @@ namespace ППМ
         public static bool IsDiscountEligible(int attractionId)
         {
             using (var conn = Db.CreateConnection())
-            using (var cmd = new SqlCommand(@"
-                DECLARE @start date = DATEFROMPARTS(YEAR(GETDATE()), MONTH(GETDATE()), 1);
-                DECLARE @prevStart date = DATEADD(MONTH, -1, @start);
-                DECLARE @prevEnd   date = DATEADD(DAY, -1, @start);
-                SELECT COUNT(*) FROM OrderItems oi
-                JOIN Orders o ON o.OrderId = oi.OrderId
-                JOIN TicketPositions tp ON tp.TicketPositionId = oi.TicketPositionId
-                WHERE tp.AttractionId = @id
-                  AND o.OrderDate BETWEEN @prevStart AND @prevEnd", conn))
+            using (var cmd = new SqlCommand(@"DECLARE @start date = DATEFROMPARTS(YEAR(GETDATE()), MONTH(GETDATE()), 1); DECLARE @prevStart date = DATEADD(MONTH, -1, @start);
+                                            DECLARE @prevEnd   date = DATEADD(DAY, -1, @start);
+                                            SELECT COUNT(*) FROM OrderItems oi JOIN Orders o ON o.OrderId = oi.OrderId JOIN TicketPositions tp ON tp.TicketPositionId = oi.TicketPositionId
+                                            WHERE tp.AttractionId = @id AND o.OrderDate BETWEEN @prevStart AND @prevEnd", conn))
             {
                 cmd.Parameters.AddWithValue("@id", attractionId);
                 conn.Open();
@@ -167,7 +147,8 @@ namespace ППМ
 
         public static decimal CalcDiscountPrice(decimal price, bool eligible)
         {
-            if (!eligible) return price;
+            if (!eligible)
+                return price;
             return Math.Round(price * (1 - AppConstants.DiscountPercent / 100m), 2);
         }
         public static void SaveOrder(string l, string f, string m, List<AttractionCardForm.CartItem> items)
@@ -179,7 +160,6 @@ namespace ППМ
                 {
                     try
                     {
-                        // 1. Добавляем клиента
                         int clientId;
                         using (var cmd = new SqlCommand("INSERT INTO Clients (LastName, FirstName, MiddleName) VALUES (@l, @f, @m); SELECT CAST(SCOPE_IDENTITY() AS int);", conn, tx))
                         {
@@ -189,7 +169,6 @@ namespace ППМ
                             clientId = (int)cmd.ExecuteScalar();
                         }
 
-                        // 2. Создаем заказ
                         int orderId;
                         using (var cmd = new SqlCommand("INSERT INTO Orders (OrderDate, ClientId) VALUES (CAST(GETDATE() AS date), @c); SELECT CAST(SCOPE_IDENTITY() AS int);", conn, tx))
                         {
@@ -197,7 +176,6 @@ namespace ППМ
                             orderId = (int)cmd.ExecuteScalar();
                         }
 
-                        // 3. Добавляем позиции и списываем остатки
                         foreach (var it in items)
                         {
                             using (var cmd = new SqlCommand("INSERT INTO OrderItems (OrderId, TicketPositionId, Quantity, UnitPrice) VALUES (@o, @tp, @q, @p);", conn, tx))
@@ -212,7 +190,9 @@ namespace ППМ
                             {
                                 cmd.Parameters.AddWithValue("@q", it.Quantity);
                                 cmd.Parameters.AddWithValue("@tp", it.TicketPositionId);
-                                if (cmd.ExecuteNonQuery() == 0) throw new Exception("Недостаточно билетов!");
+
+                                if (cmd.ExecuteNonQuery() == 0)
+                                    throw new Exception("Недостаточно билетов!");
                             }
                         }
                         tx.Commit();
@@ -225,16 +205,13 @@ namespace ППМ
                 }
             }
         }
-        // 1. Получить список всех заказов
+
         public static List<OrderView> GetOrders()
         {
             var list = new List<OrderView>();
             using (var conn = Db.CreateConnection())
-            using (var cmd = new SqlCommand(@"
-                SELECT o.OrderId, o.OrderDate, c.LastName, c.FirstName, c.MiddleName
-                FROM Orders o
-                JOIN Clients c ON c.ClientId = o.ClientId
-                ORDER BY o.OrderDate DESC, o.OrderId DESC", conn))
+            using (var cmd = new SqlCommand(@"SELECT o.OrderId, o.OrderDate, c.LastName, c.FirstName, c.MiddleName FROM Orders o
+                                            JOIN Clients c ON c.ClientId = o.ClientId ORDER BY o.OrderDate DESC, o.OrderId DESC", conn))
             {
                 conn.Open();
                 using (var reader = cmd.ExecuteReader())
@@ -253,18 +230,13 @@ namespace ППМ
             return list;
         }
 
-        // 2. Получить состав конкретного заказа
         public static List<OrderItemView> GetOrderItems(int orderId)
         {
             var list = new List<OrderItemView>();
             using (var conn = Db.CreateConnection())
-            using (var cmd = new SqlCommand(@"
-                SELECT oi.OrderItemId, a.AttractionName, a.Manufacturer, tt.TicketTypeName, oi.Quantity, oi.UnitPrice
-                FROM OrderItems oi
-                JOIN TicketPositions tp ON tp.TicketPositionId = oi.TicketPositionId
-                JOIN Attractions a ON a.AttractionId = tp.AttractionId
-                JOIN TicketTypes tt ON tt.TicketTypeId = tp.TicketTypeId
-                WHERE oi.OrderId = @id", conn))
+            using (var cmd = new SqlCommand(@"SELECT oi.OrderItemId, a.AttractionName, a.Manufacturer, tt.TicketTypeName, oi.Quantity, oi.UnitPrice FROM OrderItems oi
+                                            JOIN TicketPositions tp ON tp.TicketPositionId = oi.TicketPositionId JOIN Attractions a ON a.AttractionId = tp.AttractionId
+                                            JOIN TicketTypes tt ON tt.TicketTypeId = tp.TicketTypeId WHERE oi.OrderId = @id", conn))
             {
                 cmd.Parameters.AddWithValue("@id", orderId);
                 conn.Open();
@@ -287,7 +259,6 @@ namespace ППМ
             return list;
         }
 
-        // 3. Удалить заказ (с восстановлением остатков)
         public static void DeleteOrder(int orderId)
         {
             using (var conn = Db.CreateConnection())
@@ -297,11 +268,8 @@ namespace ППМ
                 {
                     try
                     {
-                        using (var cmd = new SqlCommand(@"
-                            UPDATE tp SET tp.QuantityAvailable = tp.QuantityAvailable + oi.Quantity
-                            FROM TicketPositions tp
-                            JOIN OrderItems oi ON oi.TicketPositionId = tp.TicketPositionId
-                            WHERE oi.OrderId = @id", conn, tx))
+                        using (var cmd = new SqlCommand(@"UPDATE tp SET tp.QuantityAvailable = tp.QuantityAvailable + oi.Quantity FROM TicketPositions tp
+                                                        JOIN OrderItems oi ON oi.TicketPositionId = tp.TicketPositionId WHERE oi.OrderId = @id", conn, tx))
                         {
                             cmd.Parameters.AddWithValue("@id", orderId);
                             cmd.ExecuteNonQuery();
@@ -313,12 +281,15 @@ namespace ППМ
                         }
                         tx.Commit();
                     }
-                    catch { tx.Rollback(); throw; }
+                    catch
+                    {
+                        tx.Rollback();
+                        throw;
+                    }
                 }
             }
         }
 
-        // 4. Изменить дату заказа (для админа)
         public static void UpdateOrderDate(int orderId, DateTime date)
         {
             using (var conn = Db.CreateConnection())
@@ -331,7 +302,6 @@ namespace ППМ
             }
         }
 
-        // 5. Удалить позицию из заказа (для админа)
         public static void DeleteOrderItem(int orderItemId)
         {
             using (var conn = Db.CreateConnection())
@@ -341,11 +311,8 @@ namespace ППМ
                 {
                     try
                     {
-                        using (var cmd = new SqlCommand(@"
-                            UPDATE tp SET tp.QuantityAvailable = tp.QuantityAvailable + oi.Quantity
-                            FROM TicketPositions tp
-                            JOIN OrderItems oi ON oi.TicketPositionId = tp.TicketPositionId
-                            WHERE oi.OrderItemId = @id", conn, tx))
+                        using (var cmd = new SqlCommand(@"UPDATE tp SET tp.QuantityAvailable = tp.QuantityAvailable + oi.Quantity FROM TicketPositions tp
+                                                        JOIN OrderItems oi ON oi.TicketPositionId = tp.TicketPositionId WHERE oi.OrderItemId = @id", conn, tx))
                         {
                             cmd.Parameters.AddWithValue("@id", orderItemId);
                             cmd.ExecuteNonQuery();
@@ -357,7 +324,11 @@ namespace ППМ
                         }
                         tx.Commit();
                     }
-                    catch { tx.Rollback(); throw; }
+                    catch
+                    {
+                        tx.Rollback();
+                        throw;
+                    }
                 }
             }
         }

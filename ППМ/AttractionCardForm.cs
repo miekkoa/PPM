@@ -1,13 +1,7 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
 using System.Drawing;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using System.IO;
 using System.Windows.Forms;
-using static System.Windows.Forms.VisualStyles.VisualStyleElement.Menu;
 
 namespace ППМ
 {
@@ -42,30 +36,22 @@ namespace ППМ
             lblDescription.Text = _attraction.Description;
             lblTechSpecs.Text = _attraction.TechSpecs;
 
-            // Проверка картинки (заглушка)
             bool imageLoaded = false;
             if (!string.IsNullOrEmpty(_attraction.ImagePath))
             {
-                string fullPath = System.IO.Path.Combine(AppContext.BaseDirectory, _attraction.ImagePath);
-                if (System.IO.File.Exists(fullPath))
+                string fullPath = Path.Combine(AppContext.BaseDirectory, _attraction.ImagePath);
+                if (File.Exists(fullPath))
                 {
                     pic.Image = Image.FromFile(fullPath);
                     imageLoaded = true;
                 }
             }
 
-            // Если картинки нет или файл не найден — рисуем заглушку
             if (!imageLoaded)
             {
                 pic.Image = null;
                 pic.BackColor = Color.LightGray;
-                // Рисуем текст "Нет фото" на PictureBox
-                pic.Paint += (s, e) =>
-                {
-                    TextRenderer.DrawText(e.Graphics, "Нет фото",
-                        new Font("Calibri", 12, FontStyle.Bold),
-                        pic.ClientRectangle, Color.DimGray, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
-                };
+                pic.Paint += (s, e) => TextRenderer.DrawText(e.Graphics, "Нет фото", new Font("Calibri", 12, FontStyle.Bold), pic.ClientRectangle, Color.DimGray, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
             }
 
             var types = DataAccess.GetTicketTypes(_attraction.AttractionId);
@@ -74,9 +60,7 @@ namespace ППМ
             cmbTicketType.ValueMember = "TicketPositionId";
         }
 
-        
-
-        private void btnAdd_Click(object sender, EventArgs e)
+        private void BtnAdd_Click(object sender, EventArgs e)
         {
             if (!(cmbTicketType.SelectedItem is TicketTypeItem t))
             {
@@ -103,7 +87,7 @@ namespace ППМ
             Close();
         }
 
-        private void btnCancel_Click(object sender, EventArgs e)
+        private void BtnCancel_Click(object sender, EventArgs e)
         {
             DialogResult = DialogResult.Cancel;
             Close();

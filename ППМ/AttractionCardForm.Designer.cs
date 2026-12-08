@@ -45,7 +45,7 @@
             // lblName
             // 
             this.lblName.AutoSize = true;
-            this.lblName.Location = new System.Drawing.Point(13, 13);
+            this.lblName.Location = new System.Drawing.Point(10, 12);
             this.lblName.Name = "lblName";
             this.lblName.Size = new System.Drawing.Size(35, 13);
             this.lblName.TabIndex = 0;
@@ -54,7 +54,7 @@
             // lblManufacturer
             // 
             this.lblManufacturer.AutoSize = true;
-            this.lblManufacturer.Location = new System.Drawing.Point(13, 35);
+            this.lblManufacturer.Location = new System.Drawing.Point(10, 35);
             this.lblManufacturer.Name = "lblManufacturer";
             this.lblManufacturer.Size = new System.Drawing.Size(35, 13);
             this.lblManufacturer.TabIndex = 1;
@@ -63,7 +63,7 @@
             // lblCategory
             // 
             this.lblCategory.AutoSize = true;
-            this.lblCategory.Location = new System.Drawing.Point(13, 58);
+            this.lblCategory.Location = new System.Drawing.Point(10, 58);
             this.lblCategory.Name = "lblCategory";
             this.lblCategory.Size = new System.Drawing.Size(35, 13);
             this.lblCategory.TabIndex = 2;
@@ -72,7 +72,7 @@
             // lblPrice
             // 
             this.lblPrice.AutoSize = true;
-            this.lblPrice.Location = new System.Drawing.Point(13, 82);
+            this.lblPrice.Location = new System.Drawing.Point(10, 82);
             this.lblPrice.Name = "lblPrice";
             this.lblPrice.Size = new System.Drawing.Size(35, 13);
             this.lblPrice.TabIndex = 3;
@@ -81,7 +81,7 @@
             // lblDescription
             // 
             this.lblDescription.AutoSize = true;
-            this.lblDescription.Location = new System.Drawing.Point(13, 105);
+            this.lblDescription.Location = new System.Drawing.Point(10, 104);
             this.lblDescription.Name = "lblDescription";
             this.lblDescription.Size = new System.Drawing.Size(35, 13);
             this.lblDescription.TabIndex = 4;
@@ -90,7 +90,7 @@
             // lblTechSpecs
             // 
             this.lblTechSpecs.AutoSize = true;
-            this.lblTechSpecs.Location = new System.Drawing.Point(13, 128);
+            this.lblTechSpecs.Location = new System.Drawing.Point(10, 129);
             this.lblTechSpecs.Name = "lblTechSpecs";
             this.lblTechSpecs.Size = new System.Drawing.Size(35, 13);
             this.lblTechSpecs.TabIndex = 5;
@@ -99,41 +99,42 @@
             // cmbTicketType
             // 
             this.cmbTicketType.FormattingEnabled = true;
-            this.cmbTicketType.Location = new System.Drawing.Point(13, 145);
+            this.cmbTicketType.Location = new System.Drawing.Point(12, 146);
             this.cmbTicketType.Name = "cmbTicketType";
             this.cmbTicketType.Size = new System.Drawing.Size(121, 21);
             this.cmbTicketType.TabIndex = 6;
             // 
             // txtQty
             // 
-            this.txtQty.Location = new System.Drawing.Point(141, 145);
+            this.txtQty.Location = new System.Drawing.Point(139, 146);
+            this.txtQty.Multiline = true;
             this.txtQty.Name = "txtQty";
-            this.txtQty.Size = new System.Drawing.Size(100, 20);
+            this.txtQty.Size = new System.Drawing.Size(100, 21);
             this.txtQty.TabIndex = 7;
             // 
             // btnAdd
             // 
-            this.btnAdd.Location = new System.Drawing.Point(13, 173);
+            this.btnAdd.Location = new System.Drawing.Point(12, 173);
             this.btnAdd.Name = "btnAdd";
             this.btnAdd.Size = new System.Drawing.Size(75, 23);
             this.btnAdd.TabIndex = 8;
             this.btnAdd.Text = "Добавить";
             this.btnAdd.UseVisualStyleBackColor = true;
-            this.btnAdd.Click += new System.EventHandler(this.btnAdd_Click);
+            this.btnAdd.Click += new System.EventHandler(this.BtnAdd_Click);
             // 
             // btnCancel
             // 
-            this.btnCancel.Location = new System.Drawing.Point(94, 173);
+            this.btnCancel.Location = new System.Drawing.Point(93, 173);
             this.btnCancel.Name = "btnCancel";
             this.btnCancel.Size = new System.Drawing.Size(75, 23);
             this.btnCancel.TabIndex = 9;
             this.btnCancel.Text = "Назад";
             this.btnCancel.UseVisualStyleBackColor = true;
-            this.btnCancel.Click += new System.EventHandler(this.btnCancel_Click);
+            this.btnCancel.Click += new System.EventHandler(this.BtnCancel_Click);
             // 
             // pic
             // 
-            this.pic.Location = new System.Drawing.Point(688, 12);
+            this.pic.Location = new System.Drawing.Point(177, 2);
             this.pic.Name = "pic";
             this.pic.Size = new System.Drawing.Size(100, 50);
             this.pic.TabIndex = 10;
@@ -143,7 +144,7 @@
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(800, 450);
+            this.ClientSize = new System.Drawing.Size(280, 201);
             this.Controls.Add(this.pic);
             this.Controls.Add(this.btnCancel);
             this.Controls.Add(this.btnAdd);

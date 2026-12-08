@@ -1,10 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-namespace ППМ
+﻿namespace ППМ
 {
     public class User
     {
@@ -14,7 +8,6 @@ namespace ППМ
         public string MiddleName { get; set; }
         public string Login { get; set; }
         public string RoleName { get; set; }
-
         public string FullName => $"{LastName} {FirstName} {MiddleName}".Trim();
     }
 }

@@ -1,11 +1,4 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Drawing;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace ППМ
@@ -24,7 +17,6 @@ namespace ППМ
             lblOrderId.Text = $"Заказ №{order.OrderId} — {order.ClientFullName}";
             dtpDate.Value = order.OrderDate;
 
-            // Если не админ — блокируем редактирование
             dtpDate.Enabled = _isAdmin;
             btnSaveDate.Visible = _isAdmin;
             btnDeleteItem.Visible = _isAdmin;
@@ -51,7 +43,10 @@ namespace ППМ
                 }
 
                 decimal total = 0;
-                foreach (var i in items) total += i.LineTotal;
+
+                foreach (var i in items) 
+                    total += i.LineTotal;
+
                 lblTotal.Text = "Итого: " + total.ToString("F2") + " руб.";
             }
             catch (Exception ex)
@@ -61,7 +56,7 @@ namespace ППМ
         }
 
 
-        private void btnSaveDate_Click(object sender, EventArgs e)
+        private void BtnSaveDate_Click(object sender, EventArgs e)
         {
             try
             {
@@ -74,23 +69,23 @@ namespace ППМ
             }
         }
 
-        private void btnDeleteItem_Click(object sender, EventArgs e)
+        private void BtnDeleteItem_Click(object sender, EventArgs e)
         {
-            // Проверка: выбрана ли позиция
             if (dgvItems.CurrentRow == null || dgvItems.CurrentRow.DataBoundItem == null)
             {
                 MessageBox.Show("Выберите позицию для удаления.", "Внимание", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
-            if (!(dgvItems.CurrentRow.DataBoundItem is OrderItemView oi)) return;
+            if (!(dgvItems.CurrentRow.DataBoundItem is OrderItemView oi))
+                return;
 
             if (MessageBox.Show("Удалить позицию? Остаток вернется на склад.", "Подтверждение", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
             {
                 try
                 {
                     DataAccess.DeleteOrderItem(oi.OrderItemId);
-                    LoadItems(); // обновить таблицу
+                    LoadItems();
                 }
                 catch (Exception ex)
                 {
@@ -99,7 +94,7 @@ namespace ППМ
             }
         }
 
-        private void btnClose_Click(object sender, EventArgs e)
+        private void BtnClose_Click(object sender, EventArgs e)
         {
             Close();
         }

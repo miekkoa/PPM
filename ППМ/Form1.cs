@@ -1,28 +1,22 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
 using System.Drawing;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using System.IO;
 using System.Windows.Forms;
+using static ППМ.AttractionCardForm;
 
 namespace ППМ
 {
     public partial class Form1 : Form
     {
         private User _currentUser;
-        // Храним выбранные билеты прямо в главной форме
-        private readonly List<AttractionCardForm.CartItem> _cartItems = new List<AttractionCardForm.CartItem>();
-        //private readonly CartForm _cart = new CartForm();
+        private readonly List<CartItem> _cartItems = new List<CartItem>();
         public Form1()
         {
             InitializeComponent();
             InitializeApp();
         }
 
-        // Новый конструктор (если пользователь уже вошел)
         public Form1(User user)
         {
             InitializeComponent();
@@ -30,7 +24,6 @@ namespace ППМ
             InitializeApp();
         }
 
-        // Общий метод для настройки
         private void InitializeApp()
         {
             Text = AppConstants.AppTitle;
@@ -41,9 +34,7 @@ namespace ППМ
             LoadCategories();
 
             if (_currentUser != null)
-            {
                 lblUser.Text = _currentUser.FullName + " (" + _currentUser.RoleName + ")";
-            }
 
             ApplyRole();
             LoadCatalog();
@@ -52,14 +43,11 @@ namespace ППМ
         {
             try
             {
-                string path = System.IO.Path.Combine(AppContext.BaseDirectory, "images", "logo.png");
-                if (System.IO.File.Exists(path))
+                string path = Path.Combine(AppContext.BaseDirectory, "images", "logo.png");
+                if (File.Exists(path))
                     picLogo.Image = Image.FromFile(path);
             }
-            catch
-            {
-                // логотип не загружен — работаем без него
-            }
+            catch { }
         }
 
         private void LoadCategories()
@@ -67,8 +55,10 @@ namespace ППМ
             try
             {
                 var dt = DataAccess.GetCategories();
+
                 cmbCategory.Items.Clear();
                 cmbCategory.Items.Add("Все категории");
+
                 foreach (System.Data.DataRow row in dt.Rows)
                     cmbCategory.Items.Add(new CategoryItem
                     {
@@ -79,8 +69,7 @@ namespace ППМ
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Не удалось загрузить категории: " + ex.Message,
-                    "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("Не удалось загрузить категории: " + ex.Message, "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -90,9 +79,11 @@ namespace ППМ
             {
                 string search = txtSearch.Text.Trim();
                 int? catId = null;
-                if (cmbCategory.SelectedItem is CategoryItem ci) catId = ci.Id;
-                string sort = cmbSort.SelectedIndex == 1 ? "asc"
-                            : cmbSort.SelectedIndex == 2 ? "desc" : "";
+
+                if (cmbCategory.SelectedItem is CategoryItem ci) 
+                    catId = ci.Id;
+
+                string sort = cmbSort.SelectedIndex == 1 ? "asc" : cmbSort.SelectedIndex == 2 ? "desc" : "";
 
                 var items = DataAccess.GetCatalog(search, catId, sort);
 
@@ -115,47 +106,44 @@ namespace ППМ
                     dgvCatalog.Columns["PriceWithDiscount"].HeaderText = "Цена, руб.";
                     dgvCatalog.Columns["PriceWithDiscount"].DefaultCellStyle.Format = "F2";
 
-                    // Настройка столбца с количеством
                     dgvCatalog.Columns["TotalAvailable"].HeaderText = "Количество";
 
-                    // Скрываем старый или новый текстовый столбец, чтобы не дублировать
                     if (dgvCatalog.Columns.Contains("StockText"))
                         dgvCatalog.Columns["StockText"].Visible = false;
 
                     if (dgvCatalog.Columns.Contains("StockDisplay"))
                     {
                         dgvCatalog.Columns["StockDisplay"].HeaderText = "Количество";
-                        dgvCatalog.Columns["StockDisplay"].Visible = false; // Скрываем, так как уже есть TotalAvailable
+                        dgvCatalog.Columns["StockDisplay"].Visible = false; 
                     }
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Не удалось загрузить каталог: " + ex.Message,
-                    "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("Не удалось загрузить каталог: " + ex.Message, "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
-        private void txtSearch_TextChanged(object sender, EventArgs e) => LoadCatalog();
-      
+        private void TxtSearch_TextChanged(object sender, EventArgs e) => LoadCatalog();
 
-        private void cmbCategory_SelectedIndexChanged(object sender, EventArgs e) => LoadCatalog();
-      
+        private void CmbCategory_SelectedIndexChanged(object sender, EventArgs e) => LoadCatalog();
 
-        private void cmbSort_SelectedIndexChanged(object sender, EventArgs e) => LoadCatalog();
+        private void CmbSort_SelectedIndexChanged(object sender, EventArgs e) => LoadCatalog();
 
-
-        private void dgvCatalog_RowPrePaint(object sender, DataGridViewRowPrePaintEventArgs e)
+        private void DgvCatalog_RowPrePaint(object sender, DataGridViewRowPrePaintEventArgs e)
         {
-            if (e.RowIndex < 0 || e.RowIndex >= dgvCatalog.Rows.Count) return;
+            if (e.RowIndex < 0 || e.RowIndex >= dgvCatalog.Rows.Count) 
+                return;
+
             var row = dgvCatalog.Rows[e.RowIndex];
+
             if (row.DataBoundItem is AttractionView av && av.IsLowStock)
                 row.DefaultCellStyle.BackColor = Color.FromArgb(0xFF, 0x80, 0x80);
             else
                 row.DefaultCellStyle.BackColor = Color.White;
         }
 
-        private void btnLogin_Click(object sender, EventArgs e)
+        private void BtnLogin_Click(object sender, EventArgs e)
         {
             using (var lf = new LoginForm())
             {
@@ -168,23 +156,23 @@ namespace ППМ
                 }
             }
         }
+
         private void ApplyRole()
         {
             bool isLoggedIn = _currentUser != null;
-            bool isStaff = isLoggedIn &&
-                (_currentUser.RoleName == "Менеджер" || _currentUser.RoleName == "Администратор");
+            bool isStaff = isLoggedIn && (_currentUser.RoleName == "Менеджер" || _currentUser.RoleName == "Администратор");
 
             txtSearch.Enabled = isLoggedIn;
             cmbCategory.Enabled = isLoggedIn;
             cmbSort.Enabled = isLoggedIn;
 
-            btnCart.Visible = isLoggedIn; // Менеджер и админ тоже видят эту кнопку
+            btnCart.Visible = isLoggedIn; 
             btnOrders.Visible = isStaff;
             btnLogin.Visible = !isLoggedIn;
             btnLogout.Visible = isLoggedIn;
         }
 
-        private void btnLogout_Click(object sender, EventArgs e)
+        private void BtnLogout_Click(object sender, EventArgs e)
         {
             _currentUser = null;
             lblUser.Text = "";
@@ -192,14 +180,14 @@ namespace ППМ
             LoadCatalog();
         }
 
-        private void dgvCatalog_CellDoubleClick(object sender, DataGridViewCellEventArgs e)
+        private void DgvCatalog_CellDoubleClick(object sender, DataGridViewCellEventArgs e)
         {
-            if (e.RowIndex < 0) return;
+            if (e.RowIndex < 0)
+                return;
 
             if (_currentUser == null)
             {
-                MessageBox.Show("Для оформления заказа необходимо войти в систему.",
-                    "Требуется вход", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show("Для оформления заказа необходимо войти в систему.", "Требуется вход", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
@@ -209,24 +197,24 @@ namespace ППМ
                 {
                     if (card.ShowDialog() == DialogResult.OK && card.SelectedItem != null)
                     {
-                        // Добавляем не в _cart, а в наш список _cartItems
                         var existing = _cartItems.Find(i => i.TicketPositionId == card.SelectedItem.TicketPositionId);
-                        if (existing != null) existing.Quantity += card.SelectedItem.Quantity;
-                        else _cartItems.Add(card.SelectedItem);
 
-                        MessageBox.Show("Позиция добавлена в заказ.",
-                            "Информация", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        if (existing != null) 
+                            existing.Quantity += card.SelectedItem.Quantity;
+                        else 
+                            _cartItems.Add(card.SelectedItem);
+
+                        MessageBox.Show("Позиция добавлена в заказ.", "Информация", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     }
                 }
             }
         }
 
-        private void btnCart_Click(object sender, EventArgs e)
+        private void BtnCart_Click(object sender, EventArgs e)
         {
             if (_currentUser == null)
             {
-                MessageBox.Show("Для оформления заказа необходимо войти в систему.",
-                    "Требуется вход", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show("Для оформления заказа необходимо войти в систему.", "Требуется вход", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
@@ -238,7 +226,8 @@ namespace ППМ
 
             using (var cart = new CartForm())
             {
-                foreach (var item in _cartItems) cart.AddItem(item);
+                foreach (var item in _cartItems) 
+                    cart.AddItem(item);
 
                 cart.ShowDialog();
 
@@ -250,11 +239,12 @@ namespace ППМ
             }
         }
 
-        private void btnOrders_Click(object sender, EventArgs e)
+        private void BtnOrders_Click(object sender, EventArgs e)
         {
-            if (_currentUser == null) return;
+            if (_currentUser == null) 
+                return;
             using (var of = new OrdersForm(_currentUser)) of.ShowDialog();
-            LoadCatalog(); // обновить остатки после удаления/редактирования
+            LoadCatalog(); 
         }
         public class CategoryItem
         {

@@ -1,10 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-namespace ППМ
+﻿namespace ППМ
 {
     public class AttractionView
     {
@@ -19,10 +13,7 @@ namespace ППМ
         public decimal Price { get; set; }
         public decimal PriceWithDiscount { get; set; }
         public int TotalAvailable { get; set; }
-
-        // Здесь вместо "много/мало" выводим реальное число
         public string StockDisplay => TotalAvailable.ToString();
-
         public bool IsLowStock => TotalAvailable <= 3;
     }
 }
